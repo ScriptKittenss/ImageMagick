@@ -2674,6 +2674,7 @@ static MagickBooleanType ReadUncompressedRGBAPixels(Image *image,
   const DDSInfo *dds_info,ExceptionInfo *exception)
 {
   MagickBooleanType
+    is_bgra,
     is_grayscale,
     is_rgba;
 
@@ -2731,6 +2732,7 @@ static MagickBooleanType ReadUncompressedRGBAPixels(Image *image,
   GetMaskShiftAndMaxval(b_mask,&b_shift,&b_max);
 
   is_rgba=IsBitMask(dds_info->pixelformat,0x000000ff,0x0000ff00,0x00ff0000,0xff000000) ? MagickTrue : MagickFalse;
+  is_bgra=IsBitMask(dds_info->pixelformat,0x00ff0000,0x0000ff00,0x000000ff,0xff000000) ? MagickTrue : MagickFalse;
   for (y = 0; y < (ssize_t) image->rows; y++)
   {
     q = QueueAuthenticPixels(image, 0, y, image->columns, 1,exception);
@@ -2783,6 +2785,25 @@ static MagickBooleanType ReadUncompressedRGBAPixels(Image *image,
             ReadBlobByte(image)),q);
           SetPixelAlpha(image,ScaleCharToQuantum((unsigned char)
             ReadBlobByte(image)),q);
+        }
+      else if ((dds_info->pixelformat.rgb_bitcount == 32) &&
+               (is_bgra == MagickFalse) && (r_max != 0) && (g_max != 0) &&
+               (b_max != 0) && (a_max != 0))
+        {
+          const unsigned int
+            pixel=ReadBlobLSBLong(image);
+
+          /*
+            Other 32-bit layouts, such as A2B10G10R10 or A2R10G10B10.
+          */
+          SetPixelRed(image,ScaleAnyToQuantum((QuantumAny) ((pixel & r_mask) >>
+            r_shift),(QuantumAny) r_max),q);
+          SetPixelGreen(image,ScaleAnyToQuantum((QuantumAny) ((pixel &
+            g_mask) >> g_shift),(QuantumAny) g_max),q);
+          SetPixelBlue(image,ScaleAnyToQuantum((QuantumAny) ((pixel & b_mask) >>
+            b_shift),(QuantumAny) b_max),q);
+          SetPixelAlpha(image,ScaleAnyToQuantum((QuantumAny) ((pixel &
+            a_mask) >> a_shift),(QuantumAny) a_max),q);
         }
       else
         {

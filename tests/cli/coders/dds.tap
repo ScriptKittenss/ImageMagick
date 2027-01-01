@@ -18,7 +18,7 @@
 #
 . ./common.shi
 . ${srcdir}/tests/common.shi
-echo "1..14"
+echo "1..16"
 
 # First pixel alpha, read back at depth 8.
 read_alpha() {
@@ -84,6 +84,29 @@ ${MAGICK} -size 2x4 'xc:rgba(255,0,0,0.5)' 'xc:rgba(0,255,0,0.5)' +append \
 actual=$(${MAGICK} dds:alpha_dds_out.dds -crop 4x1+0+0 +repage -alpha off \
   -depth 8 RGB:- | od -An -v -tu1 | tr -s ' ' | sed 's/^ //;s/ $//')
 check "DXT5 colors" "255 0 0 255 0 0 0 255 0 0 255 0" "$actual"
+
+# The masks of 32-bit pixels with other than 8 bits per channel are used:
+# A2B10G10R10 and A2R10G10B10, red with alpha 3, then green with alpha 1.
+write_masks() {
+  printf 'DDS \174\000\000\000\017\020\000\000\001\000\000\000\002\000\000\000'
+  printf '\010\000\000\000'
+  dd if=/dev/zero bs=52 count=1 2>/dev/null
+  printf '\040\000\000\000\101\000\000\000\000\000\000\000\040\000\000\000'
+  printf "$1"
+  printf '\000\000\000\300\000\020\000\000'
+  dd if=/dev/zero bs=16 count=1 2>/dev/null
+  printf "$2"
+}
+write_masks '\377\003\000\000\000\374\017\000\000\000\360\077' \
+  '\377\003\000\300\000\374\017\100' > alpha_dds_out.dds
+actual=`${MAGICK} dds:alpha_dds_out.dds -depth 8 \
+  -format '%[pixel:p{0,0}] %[pixel:p{1,0}]' info: 2>&1`
+check "A2B10G10R10 DDS" "srgba(255,0,0,1) srgba(0,255,0,0.333333)" "$actual"
+write_masks '\000\000\360\077\000\374\017\000\377\003\000\000' \
+  '\000\000\360\377\000\374\017\100' > alpha_dds_out.dds
+actual=`${MAGICK} dds:alpha_dds_out.dds -depth 8 \
+  -format '%[pixel:p{0,0}] %[pixel:p{1,0}]' info: 2>&1`
+check "A2R10G10B10 DDS" "srgba(255,0,0,1) srgba(0,255,0,0.333333)" "$actual"
 
 rm -f alpha_dds_out.dds colors_dds_out.miff
 :

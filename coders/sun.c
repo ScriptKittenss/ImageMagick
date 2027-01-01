@@ -351,7 +351,21 @@ static Image *ReadSUNImage(const ImageInfo *image_info,ExceptionInfo *exception)
     switch (sun_info.maptype)
     {
       case RMT_NONE:
+      {
+        if (sun_info.depth == 1)
+          {
+            /*
+              Without a colormap, a set bit is black.
+            */
+            image->colormap[0].red=(MagickRealType) QuantumRange;
+            image->colormap[0].green=(MagickRealType) QuantumRange;
+            image->colormap[0].blue=(MagickRealType) QuantumRange;
+            image->colormap[1].red=0.0;
+            image->colormap[1].green=0.0;
+            image->colormap[1].blue=0.0;
+          }
         break;
+      }
       case RMT_EQUAL_RGB:
       {
         unsigned char
@@ -510,7 +524,7 @@ static Image *ReadSUNImage(const ImageInfo *image_info,ExceptionInfo *exception)
         {
           for (bit=7; bit >= 0; bit--)
           {
-            SetPixelIndex(image,(Quantum) ((*p) & (0x01 << bit) ? 0x00 : 0x01),q);
+            SetPixelIndex(image,(Quantum) ((*p) & (0x01 << bit) ? 0x01 : 0x00),q);
             q+=(ptrdiff_t) GetPixelChannels(image);
           }
           p++;
@@ -519,7 +533,7 @@ static Image *ReadSUNImage(const ImageInfo *image_info,ExceptionInfo *exception)
           {
             for (bit=7; bit >= (int) (8-(image->columns % 8)); bit--)
             {
-              SetPixelIndex(image,(Quantum) ((*p) & (0x01 << bit) ? 0x00 : 0x01),q);
+              SetPixelIndex(image,(Quantum) ((*p) & (0x01 << bit) ? 0x01 : 0x00),q);
               q+=(ptrdiff_t) GetPixelChannels(image);
             }
             p++;

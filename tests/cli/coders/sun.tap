@@ -18,7 +18,7 @@
 #
 . ./common.shi
 . ${srcdir}/tests/common.shi
-echo "1..28"
+echo "1..30"
 
 # Scanlines are padded to an even number of bytes, images of any size should
 # round-trip.
@@ -263,6 +263,22 @@ case "$status:$error" in
     echo "# status=$status error=$error"
     ;;
 esac
+
+# The bits of a 1-bit image with a colormap are indexes into it, without one
+# a set bit is black.
+printf '\131\246\152\225\000\000\000\010\000\000\000\001\000\000\000\001\000\000\000\002\000\000\000\001\000\000\000\001\000\000\000\006\377\000\000\000\000\377\125\000' \
+  > sun_map1_out.sun
+actual=`${MAGICK} sun:sun_map1_out.sun \
+  -format '%[pixel:p{0,0}] %[pixel:p{1,0}]' info: 2>&1`
+[ "X$actual" = "Xsrgb(255,0,0) srgb(0,0,255)" ] && echo "ok" ||
+  echo "not ok # 1-bit colormap: $actual"
+printf '\131\246\152\225\000\000\000\010\000\000\000\001\000\000\000\001\000\000\000\002\000\000\000\001\000\000\000\000\000\000\000\000\125\000' \
+  > sun_map1_out.sun
+actual=`${MAGICK} sun:sun_map1_out.sun \
+  -format '%[pixel:p{0,0}] %[pixel:p{1,0}]' info: 2>&1`
+[ "X$actual" = "Xsrgb(255,255,255) srgb(0,0,0)" ] && echo "ok" ||
+  echo "not ok # 1-bit: $actual"
+rm -f sun_map1_out.sun
 
 rm -f sun_rle8_out.sun sun_rle24_out.sun sun_rle1_9x2_out.sun \
   sun_rle1_16x2_out.sun sun_mono9_out.sun sun_mono16_out.sun \

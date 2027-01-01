@@ -18,7 +18,7 @@
 #
 . ./common.shi
 . ${srcdir}/tests/common.shi
-echo "1..8"
+echo "1..9"
 
 same() {
   ${MAGICK} palm_out.ppm $2 palm_out.palm
@@ -36,4 +36,14 @@ for colors in black-white red-blue gray20-gray24; do
   same $colors
 done
 same "rle compression" "-compress rle"
+
+# Pixmaps with less than 8 bits can also have a colormap: a 4-bit pixmap with
+# red and blue as the colors 0 and 1.
+printf '\000\002\000\001\000\002\100\000\004\001\000\000\000\377\000\000\000\002\000\377\000\000\001\000\000\377\001\000' \
+  > palm_out.palm
+actual=`${MAGICK} palm_out.palm -format '%[pixel:p{0,0}] %[pixel:p{1,0}]' \
+  info: 2>&1`
+[ "X$actual" = "Xsrgb(255,0,0) srgb(0,0,255)" ] && echo "ok" ||
+  echo "not ok # 4-bit colormap: $actual"
+rm -f palm_out.ppm palm_out.palm
 :

@@ -398,20 +398,25 @@ static Image *ReadPALMImage(const ImageInfo *image_info,
         transpix.green=(double) (QuantumRange*ReadBlobByte(image)/63);
         transpix.blue=(double) (QuantumRange*ReadBlobByte(image)/31);
       }
-    if (bits_per_pixel == 8)
+    if ((bits_per_pixel == 8) ||
+        ((bits_per_pixel < 8) && ((flags & PALM_HAS_COLORMAP_FLAG) != 0)))
       {
         ssize_t
           idx;
 
         if (flags & PALM_HAS_COLORMAP_FLAG)
           {
+            /*
+              Pixmaps of any depth up to 8 bits can have a colormap.
+            */
             count=(ssize_t) ReadBlobMSBShort(image);
-            if (count > 256)
+            if (count > (ssize_t) image->colors)
               ThrowReaderException(CorruptImageError,"ImproperImageHeader");
             for (i=0; i < count; i++)
             {
               (void) ReadBlobByte(image);
-              idx=ConstrainColormapIndex(image,255-i,exception);
+              idx=ConstrainColormapIndex(image,(ssize_t) image->colors-1-i,
+                exception);
               image->colormap[idx].red=(MagickRealType)
                 ScaleCharToQuantum((unsigned char) ReadBlobByte(image));
               image->colormap[idx].green=(MagickRealType)

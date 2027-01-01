@@ -68,6 +68,7 @@ TESTS_TESTS = \
   tests/cli/coders/ase.tap \
   tests/cli/coders/bgr.tap \
   tests/cli/coders/bmp.tap \
+  tests/cli/coders/cin.tap \
   tests/cli/coders/cmyk.tap \
   tests/cli/coders/dcm.tap \
   tests/cli/coders/dds.tap \

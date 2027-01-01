@@ -1001,7 +1001,8 @@ static MagickBooleanType WriteCINImage(const ImageInfo *image_info,Image *image,
   offset+=WriteBlobLong(image,(unsigned int) cin.file.generic_length);
   offset+=WriteBlobLong(image,(unsigned int) cin.file.industry_length);
   offset+=WriteBlobLong(image,(unsigned int) cin.file.user_length);
-  cin.file.file_size=4*image->columns*image->rows+cin.file.image_offset;
+  cin.file.file_size=GetBytesPerRow(image->columns,3,image->depth,MagickTrue)*
+    image->rows+cin.file.image_offset;
   offset+=WriteBlobLong(image,(unsigned int) cin.file.file_size);
   (void) CopyMagickString(cin.file.version,"V4.5",sizeof(cin.file.version));
   offset+=WriteBlob(image,sizeof(cin.file.version),(unsigned char *)

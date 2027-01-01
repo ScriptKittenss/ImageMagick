@@ -19,7 +19,7 @@
 #
 . ./common.shi
 . ${srcdir}/tests/common.shi
-echo "1..16"
+echo "1..18"
 
 # Write a 1x1 DIB-backed icon: $1=bits per pixel (octal escape), $2=biClrUsed
 # (octal escape), $3=color table, raster, and mask bytes (octal escapes).
@@ -41,6 +41,17 @@ write_icon '\040' '\002' \
 class=`${MAGICK} icon_bpp32_out.ico -depth 8 \
   -format '%r %[hex:u.p{0,0}]' info:-`
 [ "X$class" = "XDirectClass sRGB Alpha 32313080" ] && echo "ok" || echo "not ok"
+
+# A 32-bit raster whose alpha bytes are all zero has no alpha (0RGB): the AND
+# mask gives the transparency, as for the other depths.
+write_icon '\040' '\000' '\060\061\062\000\000\000\000\000' \
+  > icon_0rgb_out.ico
+color=`${MAGICK} icon_0rgb_out.ico -depth 8 -format '%[hex:u.p{0,0}]' info:-`
+[ "X$color" = "X323130FF" ] && echo "ok" || echo "not ok # 0RGB: $color"
+write_icon '\040' '\000' '\060\061\062\000\200\000\000\000' \
+  > icon_0rgb_mask_out.ico
+alpha=`${MAGICK} icon_0rgb_mask_out.ico -format '%[fx:u.a]' info:-`
+[ "X$alpha" = "X0" ] && echo "ok" || echo "not ok # 0RGB mask: $alpha"
 
 # Likewise for a 24-bit raster.
 write_icon '\030' '\002' \

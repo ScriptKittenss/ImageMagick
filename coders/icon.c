@@ -327,6 +327,7 @@ static Image *ReadICONImage(const ImageInfo *image_info,
     *image;
 
   MagickBooleanType
+    has_alpha,
     status;
 
   MagickOffsetType
@@ -639,6 +640,7 @@ static Image *ReadICONImage(const ImageInfo *image_info,
         /*
           Convert Icon raster image to pixel packets.
         */
+        has_alpha=MagickFalse;
         switch (bits_per_pixel)
         {
           case 1:
@@ -845,8 +847,15 @@ static Image *ReadICONImage(const ImageInfo *image_info,
                 SetPixelRed(image,ScaleCharToQuantum((unsigned char)
                   ReadBlobByte(image)),q);
                 if (bits_per_pixel == 32)
-                  SetPixelAlpha(image,ScaleCharToQuantum((unsigned char)
-                    ReadBlobByte(image)),q);
+                  {
+                    unsigned char
+                      alpha;
+
+                    alpha=(unsigned char) ReadBlobByte(image);
+                    if (alpha != 0)
+                      has_alpha=MagickTrue;
+                    SetPixelAlpha(image,ScaleCharToQuantum(alpha),q);
+                  }
                 q+=(ptrdiff_t) GetPixelChannels(image);
               }
               if (bits_per_pixel == 24)
@@ -885,10 +894,11 @@ static Image *ReadICONImage(const ImageInfo *image_info,
           (void) SyncImage(image,exception);
         if (bits_per_pixel > 8)
           image->storage_class=DirectClass;  /* never export an unset index */
-        if (bits_per_pixel != 32)
+        if ((bits_per_pixel != 32) || (has_alpha == MagickFalse))
           {
             /*
-              Read the ICON alpha mask.
+              Read the ICON alpha mask, a 32-bit raster whose alpha is all
+              zero has none (0RGB).
             */
             image->storage_class=DirectClass;
             for (y=(ssize_t) image->rows-1; y >= 0; y--)

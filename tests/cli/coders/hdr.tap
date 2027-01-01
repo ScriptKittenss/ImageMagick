@@ -18,7 +18,7 @@
 #
 . ./common.shi
 . ${srcdir}/tests/common.shi
-echo "1..20"
+echo "1..22"
 
 # The pixels 1 to 6 of a 3x2 image: 1 2 3 in the first row, 4 5 6 in the second.
 write() {
@@ -100,4 +100,15 @@ write "-Y 2 +X 8" ""
 rle
 rle
 complete "run-length encoded"
+
+# The primaries are only written if they are known, not as zeros, and the
+# primaries of an image that was read are kept.
+${MAGICK} -size 1x1 xc:red hdr:hdr_primaries_out.hdr
+grep -a "^PRIMARIES=" hdr_primaries_out.hdr > /dev/null &&
+  echo "not ok # `grep -a '^PRIMARIES=' hdr_primaries_out.hdr`" || echo "ok"
+printf '#?RADIANCE\nPRIMARIES=0.7 0.3 0.2 0.7 0.1 0.05 0.32 0.33\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n\200\200\200\201' |
+  ${MAGICK} hdr:- hdr:hdr_primaries_out.hdr
+grep -a "^PRIMARIES=0.7 0.3 0.2 0.7 0.1 0.05 0.32 0.33$" \
+  hdr_primaries_out.hdr > /dev/null && echo "ok" || echo "not ok # kept"
+rm -f hdr_primaries_out.hdr
 :

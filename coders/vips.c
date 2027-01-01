@@ -470,9 +470,6 @@ static Image *ReadVIPSImage(const ImageInfo *image_info,
       break;
     case VIPSTypeRGB:
     case VIPSTypeRGB16:
-      colorspace=RGBColorspace;
-      alpha=channels == 4 ? MagickTrue : MagickFalse;
-      break;
     case VIPSTypesRGB:
       colorspace=sRGBColorspace;
       alpha=channels == 4 ? MagickTrue : MagickFalse;
@@ -717,7 +714,6 @@ static MagickBooleanType WriteVIPSImage(const ImageInfo *image_info,
     case GRAYColorspace:
     case LabColorspace:
     case LCHColorspace:
-    case RGBColorspace:
     case XYZColorspace:
     case sRGBColorspace:
       break;
@@ -771,20 +767,23 @@ static MagickBooleanType WriteVIPSImage(const ImageInfo *image_info,
     case LCHColorspace:
       (void) WriteBlobLong(image,VIPSTypeLCH);
       break;
-    case RGBColorspace:
-      if (image->depth == 16)
-        (void) WriteBlobLong(image,VIPSTypeRGB16);
-      else
-        (void) WriteBlobLong(image,VIPSTypeRGB);
-      break;
     case XYZColorspace:
       (void) WriteBlobLong(image,VIPSTypeXYZ);
       break;
     case sRGBColorspace:
     default:
+    {
+      /*
+        For libvips, sRGB samples have 8 bits and RGB16 samples are 16-bit
+        sRGB.
+      */
       (void) SetImageColorspace(image,sRGBColorspace,exception);
-      (void) WriteBlobLong(image,VIPSTypesRGB);
+      if (image->depth == 16)
+        (void) WriteBlobLong(image,VIPSTypeRGB16);
+      else
+        (void) WriteBlobLong(image,VIPSTypesRGB);
       break;
+    }
   }
   if (image->units == PixelsPerCentimeterResolution)
     {

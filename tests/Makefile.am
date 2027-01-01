@@ -107,6 +107,7 @@ TESTS_TESTS = \
   tests/cli/coders/uhdr.tap \
   tests/cli/coders/video.tap \
   tests/cli/coders/viff.tap \
+  tests/cli/coders/vips.tap \
   tests/cli/coders/webp.tap \
   tests/cli/coders/wpg.tap \
   tests/cli/coders/xcf.tap \

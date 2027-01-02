@@ -119,13 +119,19 @@ done
 rm -f png_colors_out.ppm png_colors_out.png
 
 # Bytes after the end of an ICC profile, as in the photos of some phones, do not
-# keep the profile out of the iCCP chunk.
-cat ${TOPSRCDIR}/config/sRGB.icm >png_profile.icc
-printf '\000\000' >>png_profile.icc
-actual=`${MAGICK} -size 1x1 xc:red -profile png_profile.icc \
-  png_profile_out.png 2>&1 &&
-  ${MAGICK} png_profile_out.png -format '%[png:iCCP]' info: 2>&1`
-[ "X$actual" = "Xchunk was found" ] && echo "ok" || echo "not ok # $actual"
+# keep the profile out of the iCCP chunk.  Adding a profile to an sRGB image
+# requires LCMS.
+case "`LC_ALL=C ${MAGICK} -version 2>/dev/null`" in
+  *lcms*)
+    cat ${TOPSRCDIR}/config/sRGB.icm >png_profile.icc
+    printf '\000\000' >>png_profile.icc
+    actual=`${MAGICK} -size 1x1 xc:red -profile png_profile.icc \
+      png_profile_out.png 2>&1 &&
+      ${MAGICK} png_profile_out.png -format '%[png:iCCP]' info: 2>&1`
+    [ "X$actual" = "Xchunk was found" ] && echo "ok" || echo "not ok # $actual"
+    ;;
+  *) echo "ok # SKIP lcms delegate unavailable" ;;
+esac
 
 # An image with a damaged ICC profile is written with a warning.
 # The CorruptImageProfile tag is translated by the locale files; match the

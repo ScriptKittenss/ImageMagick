@@ -1249,7 +1249,8 @@ static Image *ReadDPXImage(const ImageInfo *image_info,ExceptionInfo *exception)
         length;
 
       ssize_t
-        row_offset;
+        row_offset,
+        x;
 
       stream=ReadBlobStream(image,extent,pixels,&count);
       if (count != (ssize_t) extent)
@@ -1272,6 +1273,24 @@ static Image *ReadDPXImage(const ImageInfo *image_info,ExceptionInfo *exception)
       length=ImportQuantumPixels(image,(CacheView *) NULL,quantum_info,quantum_type,
         (unsigned char *) stream,exception);
       (void) length;
+      if (component_type == ABGRComponentType)
+        for (x=0; x < (ssize_t) image->columns; x++)
+        {
+          Quantum
+            alpha,
+            blue;
+
+          /*
+            The samples are stored in the reverse order of RGBA.
+          */
+          alpha=GetPixelRed(image,q);
+          blue=GetPixelGreen(image,q);
+          SetPixelRed(image,GetPixelAlpha(image,q),q);
+          SetPixelGreen(image,GetPixelBlue(image,q),q);
+          SetPixelBlue(image,blue,q);
+          SetPixelAlpha(image,alpha,q);
+          q+=(ptrdiff_t) GetPixelChannels(image);
+        }
       sync=SyncAuthenticPixels(image,exception);
       if (sync == MagickFalse)
         break;
